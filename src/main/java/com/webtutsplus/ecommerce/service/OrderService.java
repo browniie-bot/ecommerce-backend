@@ -84,13 +84,16 @@ public class OrderService {
 
         // build the session param
         SessionCreateParams params = SessionCreateParams.builder()
-                .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
+                .putExtraParam("payment_method_types", java.util.Collections.singletonList("card"))
                 .setMode(SessionCreateParams.Mode.PAYMENT)
                 .setCancelUrl(failedURL)
                 .addAllLineItem(sessionItemsList)
                 .setSuccessUrl(successURL)
                 .build();
-        return Session.create(params);
+        // keep the Stripe API version and no-retry default this code was written against (20.41.0: 2020-08-27, 0 retries)
+        com.stripe.net.RequestOptions.RequestOptionsBuilder optionsBuilder = com.stripe.net.RequestOptions.builder().setApiKey(apiKey).setMaxNetworkRetries(0);
+        com.stripe.net.RequestOptions options = com.stripe.net.RequestOptions.RequestOptionsBuilder.unsafeSetStripeVersionOverride(optionsBuilder, "2020-08-27").build();
+        return Session.create(params, options);
     }
 
     public void placeOrder(User user, String sessionId) {
